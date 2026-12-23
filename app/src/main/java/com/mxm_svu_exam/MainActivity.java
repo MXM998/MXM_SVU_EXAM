@@ -2,17 +2,21 @@ package com.mxm_svu_exam;
 
 import android.animation.ObjectAnimator;
 import android.graphics.Color;
-import android.os.Build;
 import android.os.Bundle;
 import android.text.TextUtils;
 import android.view.View;
-import android.view.WindowManager;
-import android.widget.Button;
 import android.widget.EditText;
+import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
+
+import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.cardview.widget.CardView;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
+
 import java.util.Locale;
 
 public class MainActivity extends AppCompatActivity {
@@ -29,18 +33,31 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        EdgeToEdge.enable(this);
         super.onCreate(savedInstanceState);
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT) {
-            getWindow().setFlags(WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
-                    WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS);
-        }
-
         setContentView(R.layout.activity_main);
 
+        applyEdgeToEdgeInsets();
         initializeViews();
         setupListeners();
         setupDeveloperEasterEgg();
+    }
+
+    private void applyEdgeToEdgeInsets() {
+        ScrollView scrollRoot = findViewById(R.id.scrollRoot);
+        ViewCompat.setOnApplyWindowInsetsListener(scrollRoot, (v, windowInsets) -> {
+            Insets systemBars = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars());
+            Insets ime = windowInsets.getInsets(WindowInsetsCompat.Type.ime());
+            int bottomInset = Math.max(systemBars.bottom, ime.bottom);
+
+            v.setPadding(
+                    systemBars.left,
+                    systemBars.top,
+                    systemBars.right,
+                    bottomInset
+            );
+            return windowInsets;
+        });
     }
 
     private void initializeViews() {
@@ -79,7 +96,6 @@ public class MainActivity extends AppCompatActivity {
 
     private void showHelloWorldEffect(TextView developerView) {
         Toast.makeText(this, "@Mxm_mystery_bot", Toast.LENGTH_LONG).show();
-
         developerView.animate().rotationBy(360f).setDuration(800).start();
 
         ObjectAnimator shakeX = ObjectAnimator.ofFloat(developerView, "translationX", 0, 25, -25, 25, -25, 15, -15, 6, -6, 0);
@@ -112,8 +128,8 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
 
-        double minWithoutHelp = Math.max(40, Math.min(100, ((59.01 - (assignmentGrade * 0.25)) / 0.75) + 0.01));
-        double minWithHelp = Math.max(40, Math.min(100, ((57.01 - (assignmentGrade * 0.25)) / 0.75) - 0.01));
+        double minWithoutHelp = Math.max(40, Math.min(100, ((59.01 - (assignmentGrade * 0.25)) / 0.75) ));
+        double minWithHelp = Math.max(40, Math.min(100, ((57.01 - (assignmentGrade * 0.25)) / 0.75) ));
 
         tvMinWithoutHelp.setText(String.format(Locale.US, "%.2f", minWithoutHelp));
         tvMinWithHelp.setText(String.format(Locale.US, "%.2f", minWithHelp));
@@ -141,13 +157,28 @@ public class MainActivity extends AppCompatActivity {
             showResult(finalGrade, "راسب - علامة الامتحان أقل من 40");
             return;
         }
+        if (assignmentGrade < 40)
+        {
+            showResult(0 , "راسب - علامة الوظيفة أقل من 40");
+            return;
+        }
 
         double finalGrade = (assignmentGrade * 0.25) + (examGrade * 0.75);
         showResult(finalGrade, getResultMessage(finalGrade));
     }
 
     private void showResult(double finalGrade, String message) {
-        tvResult.setText(String.format(Locale.US, finalGrade < 57.01 && finalGrade >= 57.001 ? "%.3f" : "%.2f", finalGrade));
+        String t = "%.2f";
+        if (finalGrade < 57.01 && finalGrade >= 57.001)
+        {
+            t = "%.3f";
+        }
+        else  if (finalGrade < 59.01 && finalGrade >= 59.001)
+        {
+            t = "%.3f";
+        }
+
+        tvResult.setText(String.format(Locale.US, t, finalGrade));
         tvResultMessage.setText(message);
 
         resetIndicators();
@@ -160,7 +191,7 @@ public class MainActivity extends AppCompatActivity {
             setCardStyle("#2AB6F500", indicatorSuccess, true);
         } else if (finalGrade >= 59.01) {
             setCardStyle("#1A7ADAA5", indicatorSuccess, false);
-        } else if (finalGrade >= 57.001) {
+        } else if (finalGrade >= 57.01) {
             setCardStyle("#1AE1AA36", indicatorWarning, false);
         } else if (finalGrade > 0) {
             setCardStyle("#1A239BA7", indicatorError, false);
@@ -187,8 +218,10 @@ public class MainActivity extends AppCompatActivity {
         if (finalGrade >= 80) return "وحش معدل عالي 😎";
         if (finalGrade >= 60.01) return "مبروك! لقد نجحت 🎉";
         if (finalGrade >= 59.01) return "ال 60 أحلى من 100 🌚";
-        if (finalGrade >= 57.001) return "نجاح بمساعدة - أحسنت العمل!";
-        if (finalGrade > 0) return "لم تحقق النجاح - حاول مرة أخرى 💪";
+        if (finalGrade <= 59.009 && finalGrade >= 59.001) return "لا تجبر الفواصل في هذه الحالة الى 60, نجاح بعلامة مساعدة - أحسنت العمل!";
+        if (finalGrade >= 57.01) return "نجاح بمساعدة - أحسنت العمل!";
+        if (finalGrade <= 57.009 && finalGrade >= 57.001) return "لا تجبر الفواصل في هذه الحالة لم تحقق النجاح";
+        if (finalGrade < 57.01 &&  finalGrade >= 0) return "لم تحقق النجاح - حاول مرة أخرى 💪";
         return "أدخل العلامات لحساب النتيجة";
     }
 

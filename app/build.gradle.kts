@@ -10,8 +10,8 @@ android {
         applicationId = "com.mxm_svu_exam"
         minSdk = 29
         targetSdk = 36
-        versionCode = 1
-        versionName = "2.0"
+        versionCode = 4
+        versionName = "4.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
